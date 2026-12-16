@@ -1,0 +1,26 @@
+{
+  "name": "ระบบบันทึกความดันโลหิต — Nature Shirt",
+  "short_name": "บันทึกความดัน",
+  "description": "บันทึก ติดตาม คำนวณค่าเฉลี่ยความดันโลหิต และพิมพ์รายงาน PDF สำหรับใช้งานส่วนตัวบนมือถือ",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F6F8F3",
+  "theme_color": "#4B7F2C",
+  "lang": "th",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

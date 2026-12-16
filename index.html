@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4B7F2C" />
+  <meta name="description" content="ระบบบันทึกความดันโลหิต ติดตามค่าเฉลี่ย สำรองข้อมูล และพิมพ์รายงาน PDF สำหรับใช้งานบนมือถือ" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="บันทึกความดัน" />
+  <title>ระบบบันทึกความดันโลหิต — Nature Shirt</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Main Interactive App -->
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="hero-header">
+      <svg class="hero-ecg" viewBox="0 0 1200 90" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0,62 L180,62 L210,62 L226,22 L244,82 L262,48 L276,62 L620,62 L646,62 L660,30 L676,78 L692,50 L706,62 L1200,62" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+      </svg>
+
+      <div class="hero-content">
+        <div class="hero-text">
+          <h1>ระบบบันทึกความดันโลหิต</h1>
+          <p class="hero-subtitle">บันทึก ติดตาม และคำนวณค่าเฉลี่ยความดันโลหิตของคุณ</p>
+          <p class="hero-clock" id="liveClock">ขณะนี้: --</p>
+        </div>
+
+        <div class="hero-brand">
+          <div class="brand-badge" title="Nature Shirt">
+            <img src="./assets/logo.png" alt="Nature Shirt" class="brand-logo" />
+          </div>
+          <button type="button" id="installBtn" class="btn-install hidden" aria-label="ติดตั้งแอปลงหน้าจอหลัก">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            ติดตั้งแอป
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-container">
+      <!-- Summary Cards -->
+      <section class="summary-grid" aria-label="สรุปค่าความดัน">
+        <article class="summary-card">
+          <div class="card-label" id="avgAllLabel">ค่าเฉลี่ยของช่วงที่เลือก (0 รายการ)</div>
+          <div class="card-metric">
+            <span class="metric-value" id="avgAllBp">--/--</span>
+            <span class="metric-unit">mmHg</span>
+          </div>
+          <div class="card-sub">
+            <strong id="avgAllPulse">--</strong> ครั้ง/นาที
+          </div>
+        </article>
+
+        <article class="summary-card">
+          <div class="card-label" id="avg7Label">ค่าเฉลี่ย 7 ครั้งล่าสุด (ในช่วงที่เลือก)</div>
+          <div class="card-metric">
+            <span class="metric-value" id="avg7Bp">--/--</span>
+            <span class="metric-unit">mmHg</span>
+          </div>
+          <div class="card-sub">
+            <strong id="avg7Pulse">--</strong> ครั้ง/นาที
+          </div>
+        </article>
+
+        <article class="summary-card summary-card--latest">
+          <div class="card-label" id="latestLabel">ค่าล่าสุด (ยังไม่มีข้อมูล)</div>
+          <div class="card-metric">
+            <span class="metric-value" id="latestBp">--/--</span>
+            <span class="metric-unit">mmHg</span>
+          </div>
+          <div class="card-status" id="latestStatus">
+            <span class="status-pill status-neutral">ยังไม่มีบันทึก</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- Add / Edit Form -->
+      <section class="panel form-panel" id="formPanel" aria-label="เพิ่มหรือแก้ไขข้อมูลความดัน">
+        <div class="panel-header">
+          <h2 id="formTitle">เพิ่มข้อมูลใหม่</h2>
+          <span class="thai-datetime-preview" id="formThaiPreview"></span>
+        </div>
+
+        <form id="bpForm" novalidate>
+          <input type="hidden" id="editId" value="" />
+
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="inputDate">วันที่</label>
+              <input type="date" id="inputDate" required />
+            </div>
+
+            <div class="form-field">
+              <label for="inputTime">เวลา</label>
+              <input type="time" id="inputTime" required />
+            </div>
+
+            <div class="form-field">
+              <label for="inputSys">ตัวบน (Systolic)</label>
+              <input
+                type="number"
+                id="inputSys"
+                inputmode="numeric"
+                min="50"
+                max="260"
+                placeholder="120"
+                required
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="inputDia">ตัวล่าง (Diastolic)</label>
+              <input
+                type="number"
+                id="inputDia"
+                inputmode="numeric"
+                min="30"
+                max="160"
+                placeholder="80"
+                required
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="inputPulse">ชีพจร (Pulse)</label>
+              <input
+                type="number"
+                id="inputPulse"
+                inputmode="numeric"
+                min="30"
+                max="220"
+                placeholder="75"
+                required
+              />
+            </div>
+
+            <div class="form-field form-field--now">
+              <label class="sr-only" for="useNowBtn">ตั้งเป็นวันเวลาปัจจุบัน</label>
+              <button type="button" id="useNowBtn" class="btn btn-soft">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <polyline points="12 6 12 12 16 14" />
+                </svg>
+                ใช้วันเวลาปัจจุบัน
+              </button>
+            </div>
+          </div>
+
+          <div class="form-field form-field--full">
+            <label for="inputNote">หมายเหตุ</label>
+            <input
+              type="text"
+              id="inputNote"
+              maxlength="120"
+              placeholder="เช่น ก่อนกินยา, หลังตื่นนอน"
+            />
+            <div class="quick-notes" aria-label="ตัวเลือกหมายเหตุลัด">
+              <button type="button" class="chip" data-note="ตื่นนอน">ตื่นนอน</button>
+              <button type="button" class="chip" data-note="ก่อนกินยา">ก่อนกินยา</button>
+              <button type="button" class="chip" data-note="หลังกินยา">หลังกินยา</button>
+              <button type="button" class="chip" data-note="ก่อนนอน">ก่อนนอน</button>
+              <button type="button" class="chip" data-note="หลังออกกำลังกาย">หลังออกกำลังกาย</button>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" id="submitBtn" class="btn btn-primary">
+              + เพิ่มข้อมูล
+            </button>
+            <button type="button" id="cancelEditBtn" class="btn btn-outline hidden">
+              ยกเลิกการแก้ไข
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Filter, Print & Backup Toolbar -->
+      <section class="panel toolbar-panel" aria-label="กรอง พิมพ์รายงาน และสำรองข้อมูล">
+        <div class="toolbar-row">
+          <div class="toolbar-field toolbar-field--month">
+            <label for="monthFilter">กรองตามเดือน (มุมมองหน้าจอ)</label>
+            <select id="monthFilter">
+              <option value="all">ทุกเดือน</option>
+            </select>
+          </div>
+
+          <div class="toolbar-field">
+            <label for="printFrom">พิมพ์ตั้งแต่วันที่</label>
+            <input type="date" id="printFrom" />
+          </div>
+
+          <div class="toolbar-field">
+            <label for="printTo">ถึงวันที่</label>
+            <input type="date" id="printTo" />
+          </div>
+
+          <div class="toolbar-buttons">
+            <button type="button" id="chartBtn" class="btn btn-primary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+              </svg>
+              ดูกราฟแนวโน้ม
+            </button>
+            <button type="button" id="printBtn" class="btn btn-brown">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 6 2 18 2 18 9" />
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                <rect x="6" y="14" width="12" height="8" />
+              </svg>
+              พิมพ์รายงาน (PDF)
+            </button>
+          </div>
+        </div>
+
+        <div class="backup-bar">
+          <div class="backup-info">
+            <span class="backup-dot" aria-hidden="true"></span>
+            <span id="backupStatusText">ข้อมูลเก็บในเครื่องนี้</span>
+          </div>
+          <div class="backup-actions">
+            <button type="button" id="exportJsonBtn" class="btn btn-sm btn-outline">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              สำรองไฟล์ (JSON)
+            </button>
+            <button type="button" id="importJsonBtn" class="btn btn-sm btn-outline">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              นำเข้าไฟล์
+            </button>
+            <button type="button" id="exportCsvBtn" class="btn btn-sm btn-outline">
+              ส่งออก CSV
+            </button>
+            <button type="button" id="clearAllBtn" class="btn btn-sm btn-danger-outline">
+              ล้างข้อมูลทั้งหมด
+            </button>
+            <input type="file" id="importFileInput" accept=".json,application/json" class="hidden" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Records List -->
+      <section class="panel records-panel" aria-label="ประวัติการบันทึกความดัน">
+        <div class="records-header">
+          <h2>รายการบันทึก</h2>
+          <div class="records-meta">
+            <span id="recordCountBadge" class="count-badge">0 รายการ</span>
+            <button type="button" id="sortToggleBtn" class="btn-link" title="สลับลำดับวันที่">
+              เรียง: ใหม่ → เก่า
+            </button>
+          </div>
+        </div>
+
+        <!-- Desktop Table -->
+        <div class="table-wrap" id="desktopTableWrap">
+          <table class="bp-table">
+            <thead>
+              <tr>
+                <th>วันที่</th>
+                <th>เวลา</th>
+                <th>ตัวบน</th>
+                <th>ตัวล่าง</th>
+                <th>ชีพจร</th>
+                <th>เกณฑ์</th>
+                <th>หมายเหตุ</th>
+                <th class="col-actions">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="recordsTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Mobile Card List -->
+        <div class="mobile-list" id="mobileRecordsList"></div>
+
+        <!-- Empty State -->
+        <div class="empty-state hidden" id="emptyState">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+          </svg>
+          <p class="empty-title">ยังไม่มีข้อมูลการบันทึกความดัน</p>
+          <p class="empty-desc">กรอกค่าตัวบน ตัวล่าง และชีพจรด้านบน แล้วกด "+ เพิ่มข้อมูล" เพื่อเริ่มต้น</p>
+        </div>
+      </section>
+
+      <!-- Reference Guide -->
+      <section class="legend-bar" aria-label="เกณฑ์ระดับความดันโลหิต">
+        <span class="legend-title">เกณฑ์อ้างอิง:</span>
+        <span class="status-pill status-low">ต่ำ (&lt;90 / &lt;60)</span>
+        <span class="status-pill status-normal">ปกติ (&lt;120 และ &lt;80)</span>
+        <span class="status-pill status-elevated">ค่อนข้างสูง (120–129 / &lt;80)</span>
+        <span class="status-pill status-stage1">สูง ระยะ 1 (130–139 หรือ 80–89)</span>
+        <span class="status-pill status-stage2">สูง ระยะ 2 (≥140 หรือ ≥90)</span>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <img src="./assets/logo.png" alt="Nature Shirt" class="footer-logo" />
+      <span>ระบบบันทึกความดันโลหิตส่วนตัว • ข้อมูลจัดเก็บในเครื่องของคุณ</span>
+    </footer>
+  </div>
+
+  <!-- Dedicated Clean Print Report (Visible only during Print / Save as PDF) -->
+  <section id="printReport" class="print-report" aria-hidden="true"></section>
+
+  <!-- Trend Chart Modal -->
+  <div id="chartModalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="chartModalTitle">
+    <div class="modal-card chart-modal-card">
+      <div class="chart-modal-header">
+        <div>
+          <h3 id="chartModalTitle">กราฟแนวโน้มความดันโลหิต</h3>
+          <p class="chart-modal-subtitle" id="chartModalSubtitle">แสดงแนวโน้มค่าตัวบน ตัวล่าง และชีพจร</p>
+        </div>
+        <button type="button" id="closeChartBtn" class="icon-btn chart-close-btn" aria-label="ปิดหน้าต่างกราฟ">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="chart-controls">
+        <div class="chart-range-tabs" role="group" aria-label="เลือกจำนวนครั้งที่แสดงบนกราฟ">
+          <button type="button" class="range-tab" data-range="7">7 ครั้งล่าสุด</button>
+          <button type="button" class="range-tab active" data-range="14">14 ครั้งล่าสุด</button>
+          <button type="button" class="range-tab" data-range="30">30 ครั้งล่าสุด</button>
+          <button type="button" class="range-tab" data-range="all">ทั้งหมด</button>
+        </div>
+        <label class="chart-toggle">
+          <input type="checkbox" id="togglePulseLine" checked />
+          <span>แสดงชีพจร</span>
+        </label>
+      </div>
+
+      <div class="chart-point-info" id="chartPointInfo">
+        แตะที่จุดบนกราฟเพื่อดูรายละเอียดแต่ละครั้ง
+      </div>
+
+      <div class="chart-canvas-wrap" id="chartCanvasWrap"></div>
+
+      <div class="chart-legend" id="chartLegend">
+        <span class="chart-legend-item"><i class="dot-sys"></i>ตัวบน (Systolic)</span>
+        <span class="chart-legend-item"><i class="dot-dia"></i>ตัวล่าง (Diastolic)</span>
+        <span class="chart-legend-item" id="legendPulseItem"><i class="dot-pulse"></i>ชีพจร (Pulse)</span>
+        <span class="chart-legend-item"><i class="dot-ref"></i>เส้นเกณฑ์ 120 / 80</span>
+      </div>
+
+      <div class="chart-stats-strip" id="chartStatsStrip"></div>
+    </div>
+  </div>
+
+  <!-- Confirm / Import Modal -->
+  <div id="modalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <h3 id="modalTitle">ยืนยันการทำรายการ</h3>
+      <p id="modalMessage"></p>
+      <div id="modalActions" class="modal-actions"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
